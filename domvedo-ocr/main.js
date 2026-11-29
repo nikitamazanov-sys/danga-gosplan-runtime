@@ -117,3 +117,30 @@ if(new URLSearchParams(location.search).get("domvedo")==="1" && window.opener){
  };
  opener.postMessage({type:"dv-ocr-ready"},parentOrigin);
 }
+
+// Automatic fallback runs in an isolated frame; the scan stays in browser memory.
+if (new URLSearchParams(location.search).get("auto")==="1" && window.parent!==window) {
+ const cabinet=window.parent;
+ let busy=false;
+ window.addEventListener("message",async e=>{
+  if(e.origin!==parentOrigin || e.source!==cabinet || busy || !e.data ||
+     e.data.type!=="dv-ocr-request" || !/^[a-f0-9]{32}$/.test(e.data.token||"") ||
+     !(e.data.file instanceof Blob) || !e.data.file.size || e.data.file.size>15*1024*1024)return;
+  busy=true;
+  const token=e.data.token;
+  try {
+   // Prefer the orientation with the most plausible Cyrillic text; at most 3 passes.
+   let best="",bestScore=-1;
+   for (const angle of [0,90,-90]) {
+    const value=await readFile(e.data.file,angle,()=>{});
+    const score=(value.match(/[а-яё]{3,}/gi)||[]).reduce((n,w)=>n+Math.min(w.length,18),0);
+    if(score>bestScore){best=value;bestScore=score;}
+    if(angle===0 && score>=45 && /(?:итог|всего|наименован|количество|сч[её]т)/i.test(value))break;
+   }
+   cabinet.postMessage({type:"dv-ocr-result",token,text:best.slice(0,200000)},parentOrigin);
+  } catch(e) {
+   cabinet.postMessage({type:"dv-ocr-error",token,message:String(e.message||"Ошибка OCR").slice(0,200)},parentOrigin);
+  } finally {busy=false;}
+ });
+ cabinet.postMessage({type:"dv-ocr-ready"},parentOrigin);
+}
