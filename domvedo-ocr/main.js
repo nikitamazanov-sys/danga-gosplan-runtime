@@ -80,3 +80,40 @@ el("run").onclick=async()=>{
 el("save").onclick=()=>{const url=URL.createObjectURL(new Blob([el("result").value],{type:"text/plain;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="domvedo-ocr.txt";a.click();URL.revokeObjectURL(url);};
 // Synthetic smoke tests use this interface only; no document storage or network upload.
 window.dvPaddleSmoke=async()=>{const c=document.createElement("canvas");c.width=850;c.height=230;const ctx=c.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle="black";ctx.font="36px Arial";ctx.fillText("Счет на оплату",30,70);ctx.fillText("Итого 2577,00 руб.",30,145);return order(await recognizeCanvas(c));};
+
+// Optional bridge: only an explicit launch from the production cabinet can
+// transfer a file via the browser. No fetch, form submission or file storage.
+const parentOrigin="https://domvedo.ru";
+if(new URLSearchParams(location.search).get("domvedo")==="1" && window.opener){
+ const opener=window.opener;
+ let session=null;
+ const send=document.createElement("button");
+ send.textContent="Передать текст в ДомВедО";send.disabled=true;el("save").after(send);
+ const refresh=async()=>{
+  if(!session)return;
+  el("run").disabled=true;send.disabled=true;el("save").disabled=true;el("result").value="";
+  try{
+   el("status").textContent="Загружаем локальную модель…";
+   const value=await readFile(session.file,Number(el("angle").value),s=>el("status").textContent=s);
+   el("result").value=value;send.disabled=!value;el("save").disabled=!value;
+   el("status").textContent="Сверьте текст с оригиналом и передайте его в кабинет.";
+  }catch(e){el("status").textContent="Ошибка распознавания: "+e.message;}
+  finally{el("run").disabled=false;}
+ };
+ window.addEventListener("message",e=>{
+  if(e.origin!==parentOrigin || e.source!==opener || session || !e.data ||
+     e.data.type!=="dv-ocr-request" || typeof e.data.token!=="string" ||
+     !/^[a-f0-9]{32}$/.test(e.data.token) || !(e.data.file instanceof Blob) ||
+     e.data.file.size>15*1024*1024)return;
+  session={file:e.data.file,token:e.data.token};
+  el("file").disabled=true;
+  el("run").onclick=refresh;
+  refresh();
+ });
+ send.onclick=()=>{
+  if(!session || !el("result").value)return;
+  opener.postMessage({type:"dv-ocr-result",token:session.token,text:el("result").value.slice(0,200000)},parentOrigin);
+  send.disabled=true;el("status").textContent="Текст передан в кабинет. Проверьте позиции.";
+ };
+ opener.postMessage({type:"dv-ocr-ready"},parentOrigin);
+}
