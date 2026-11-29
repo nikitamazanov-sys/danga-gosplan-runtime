@@ -1,7 +1,0 @@
-.git
-.env
-.env.*
-__pycache__
-tests
-portal
-private
