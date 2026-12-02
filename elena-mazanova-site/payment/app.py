@@ -4,6 +4,9 @@ from orders import initialize, database, create_order, confirm_payment
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8192
+if os.environ.get('ROBOKASSA_MODE') == 'live':
+    if os.environ.get('PAYMENT_STORAGE_VERIFIED') != 'yes' or not os.environ.get('PAYMENT_DB_PATH','').startswith('/var/data/'):
+        raise RuntimeError('Live payments require verified persistent storage')
 initialize()
 
 @app.after_request
