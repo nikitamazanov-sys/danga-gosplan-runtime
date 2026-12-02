@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 85525b2dd4b6ac312cf6380ecfd950145cd126a7
+          ref: 1c7f2e3123db294a972b93008178c4526e179523
           path: elena-source
           persist-credentials: false
       - name: Validate release helper
