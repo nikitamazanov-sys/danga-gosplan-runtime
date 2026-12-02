@@ -101,3 +101,7 @@ def admin_services():
     with database() as db:
         rows=db.execute("SELECT * FROM services ORDER BY id").fetchall()
     return jsonify(services=[dict(row) for row in rows])
+
+@app.get("/admin")
+def admin_page():
+    return send_from_directory(Path(__file__).resolve().parent, "admin.html")
