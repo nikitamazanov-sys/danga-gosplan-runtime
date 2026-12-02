@@ -6,6 +6,10 @@ on:
         description: "Publish after read-only preflight"
         type: boolean
         default: false
+      diagnose:
+        description: "Check secret format only; no FTP connection"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -30,5 +34,6 @@ jobs:
       - name: Read-only preflight or publish via verified FTPS
         env:
           ELENA_FTP_PASSWORD: ${{ secrets.ELENA_FTP_PASSWORD }}
+          ELENA_DIAGNOSTICS: ${{ inputs.diagnose }}
           ELENA_PUBLISH: ${{ inputs.publish }}
         run: python3 scripts/deploy_elena_reg.py

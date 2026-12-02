@@ -23,6 +23,14 @@ def main():
     password = os.environ.get("ELENA_FTP_PASSWORD")
     if not password:
         raise ValueError("Missing ELENA_FTP_PASSWORD")
+    if password == USER:
+        raise ValueError("Secret contains the hosting login instead of the FTP password")
+    if password != password.strip():
+        raise ValueError("Secret has leading or trailing whitespace; copy the password alone")
+    if os.environ.get("ELENA_DIAGNOSTICS") == "true":
+        print("Secret format checked: nonempty, not the hosting login, no surrounding whitespace.")
+        print("No FTP connection or authentication attempted.")
+        return
     source = Path("elena-source/elena-mazanova-site/index.html").read_bytes()
     if not all(t in source.decode("utf-8") for t in ("Мазанова", "Круг женщин", "Тихая сила")):
         raise ValueError("Invalid source page")
