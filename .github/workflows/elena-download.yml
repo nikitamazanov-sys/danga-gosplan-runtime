@@ -1,0 +1,19 @@
+name: Elena HTML download
+on:
+  push:
+    branches: [elena-mazanova-landing]
+    paths: ['.github/workflows/elena-download.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c7f2e3123db294a972b93008178c4526e179523
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elena-index
+          path: elena-mazanova-site/index.html
+          if-no-files-found: error
