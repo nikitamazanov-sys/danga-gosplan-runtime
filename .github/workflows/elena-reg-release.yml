@@ -1,0 +1,32 @@
+name: Elena REG.RU release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Install index.html after FTPS preflight"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: elena-regru-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/elena-reg-release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate release helper
+        run: python3 -m py_compile elena-mazanova-site/deploy_reg.py
+      - name: Preflight or publish via verified FTPS
+        env:
+          ELENA_FTP_USER: ${{ secrets.ELENA_FTP_USER }}
+          ELENA_FTP_PASSWORD: ${{ secrets.ELENA_FTP_PASSWORD }}
+          ELENA_WEBROOT: ${{ secrets.ELENA_WEBROOT }}
+          ELENA_BACKUP_DIR: ${{ secrets.ELENA_BACKUP_DIR }}
+          ELENA_PUBLISH: ${{ inputs.publish }}
+        run: python3 elena-mazanova-site/deploy_reg.py
