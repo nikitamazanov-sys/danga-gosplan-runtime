@@ -1,9 +1,5 @@
 name: Elena REG.RU release
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/elena-reg-release.yml'
   workflow_dispatch:
     inputs:
       publish:
@@ -39,5 +35,5 @@ jobs:
         env:
           ELENA_FTP_PASSWORD: ${{ secrets.ELENA_FTP_PASSWORD }}
           ELENA_DIAGNOSTICS: ${{ inputs.diagnose }}
-          ELENA_PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+          ELENA_PUBLISH: ${{ inputs.publish }}
         run: python3 scripts/deploy_elena_reg.py
