@@ -1,0 +1,34 @@
+name: Elena REG.RU release
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish after read-only preflight"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: elena-regru-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 85525b2dd4b6ac312cf6380ecfd950145cd126a7
+          path: elena-source
+          persist-credentials: false
+      - name: Validate release helper
+        run: python3 -m py_compile scripts/deploy_elena_reg.py
+      - name: Read-only preflight or publish via verified FTPS
+        env:
+          ELENA_FTP_PASSWORD: ${{ secrets.ELENA_FTP_PASSWORD }}
+          ELENA_PUBLISH: ${{ inputs.publish }}
+        run: python3 scripts/deploy_elena_reg.py
