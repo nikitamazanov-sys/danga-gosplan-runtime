@@ -1,5 +1,7 @@
 name: Elena REG.RU release
 on:
+  push:
+    branches: [elena-reg-release]
   workflow_dispatch:
     inputs:
       publish:
@@ -21,7 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate release helper
-        run: python3 -m py_compile elena-mazanova-site/deploy_reg.py
+        run: python3 -m py_compile scripts/deploy_elena_reg.py
       - name: Preflight or publish via verified FTPS
         env:
           ELENA_FTP_USER: ${{ secrets.ELENA_FTP_USER }}
@@ -29,4 +31,4 @@ jobs:
           ELENA_WEBROOT: ${{ secrets.ELENA_WEBROOT }}
           ELENA_BACKUP_DIR: ${{ secrets.ELENA_BACKUP_DIR }}
           ELENA_PUBLISH: ${{ inputs.publish }}
-        run: python3 elena-mazanova-site/deploy_reg.py
+        run: python3 scripts/deploy_elena_reg.py
